@@ -6,7 +6,10 @@ import RolePatient from "./patient";
 import { useRouter } from "next/navigation";
 import { Employee } from "@/types/employee";
 
-export default function PageLayout({ role }: { role: string }) {
+export default function PageLayout() {
+    // Get role from sessionStorage (client-side only)
+    const [role, setRole] = useState<string>("patient");
+    const [hasMounted, setHasMounted] = useState(false);
     const initialFormData: Employee = {
         id: "",
         firstName: "",
@@ -29,21 +32,30 @@ export default function PageLayout({ role }: { role: string }) {
     const [isOpenModal, setIsOpenModal] = useState(false);
 
     useEffect(() => {
-        if (role === "admin") return; // admin ไม่ต้องทำอะไร
+        setHasMounted(true);
+        if (typeof window === 'undefined') {
+            setRole('patient');
+            return;
+        }
+        const savedRole = sessionStorage.getItem('role');
+        setRole(savedRole || 'patient');
+    }, []);
 
-        const agnos = typeof window !== 'undefined' ? sessionStorage.getItem("agnos_patient") : null;
+    useEffect(() => {
+        const savedRole = sessionStorage.getItem('role');
+        if (savedRole === "admin") return;
+        if (typeof window === 'undefined') return;
+
+        const agnos = sessionStorage.getItem("agnos_patient");
         const parsed: Employee = agnos ? JSON.parse(agnos) : initialFormData;
 
-        // ถ้า parsed.id ไม่มีค่า ให้เปิด modal
         if (!parsed.id) {
             setIsOpenModal(true);
         }
 
-        // ตั้งค่า formData หลัง render modal
         requestAnimationFrame(() => {
             setFormData(parsed);
         });
-
     }, [role]);
 
     const handleOpenModal = (data?: Employee) => {
